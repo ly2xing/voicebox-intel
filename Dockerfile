@@ -59,7 +59,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 python3-venv git build-essential ca-certificates \
+    python3 python3-venv python3-dev git build-essential ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 --branch "${VOICEBOX_REF}" \
