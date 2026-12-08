@@ -19,85 +19,13 @@
   <WebUI>http://[IP]:[PORT:17493]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/ly2xing/voicebox-intel/HEAD/templates/voicebox.xml</TemplateURL>
   <AfterArrayRebuild></AfterArrayRebuild>
-  <Config>
-    <Dir>
-      <Name>Appdata</Name>
-      <Target>/app/data</Target>
-      <Default>/mnt/user/appdata/voicebox</Default>
-      <Mode>rw</Mode>
-      <Description>Voicebox data: SQLite DB, voice profiles, generated audio, cache. Subdirectories (generations, profiles, cache) are created automatically.</Description>
-      <Type>Path</Type>
-      <Display>always</Display>
-      <Required>true</Required>
-      <Mask>false</Mask>
-    </Dir>
-    <Dir>
-      <Name>HuggingFace cache</Name>
-      <Target>/home/voicebox/.cache/huggingface</Target>
-      <Default>/mnt/user/appdata/voicebox/hf-cache</Default>
-      <Mode>rw</Mode>
-      <Description>Downloaded model weights (TTS engines, Whisper). Several GB per model; keep this on array or SSD storage you are willing to fill.</Description>
-      <Type>Path</Type>
-      <Display>always</Display>
-      <Required>true</Required>
-      <Mask>false</Mask>
-    </Dir>
-    <Port>
-      <Name>API / Web UI</Name>
-      <Target>17493</Target>
-      <Default>17493</Default>
-      <Mode>tcp</Mode>
-      <Description>Voicebox HTTP port: web UI plus OpenAI-compatible API (/v1/audio/speech, /v1/audio/transcriptions). No authentication, LAN only.</Description>
-      <Type>Port</Type>
-      <Display>always</Display>
-      <Required>true</Required>
-      <Mask>false</Mask>
-    </Port>
-    <Device>
-      <Name>Intel GPU (DRI)</Name>
-      <Target>/dev/dri</Target>
-      <Default>/dev/dri</Default>
-      <Mode></Mode>
-      <Description>Intel iGPU or Arc card render nodes. Required for XPU acceleration; without it Voicebox runs on CPU.</Description>
-      <Type>Device</Type>
-      <Display>always</Display>
-      <Required>true</Required>
-      <Mask>false</Mask>
-    </Device>
-    <Env>
-      <Name>Force XPU device</Name>
-      <Key>VOICEBOX_DEVICE</Key>
-      <Value>xpu</Value>
-      <Mode></Mode>
-      <Description>Device Voicebox uses: xpu (Intel Arc), auto, or cpu. Leave as xpu to force the Arc GPU.</Description>
-      <Type>Variable</Type>
-      <Display>always</Display>
-      <Required>true</Required>
-      <Mask>false</Mask>
-    </Env>
-    <Env>
-      <Name>Allowed hosts</Name>
-      <Key>VOICEBOX_ALLOWED_HOSTS</Key>
-      <Value></Value>
-      <Mode></Mode>
-      <Description>Only needed if you reach the UI through a reverse proxy or hostname instead of a LAN IP. Comma-separated list of allowed Host values, e.g. voicebox.lan,voicebox.example.com. Leave empty for plain IP access.</Description>
-      <Type>Variable</Type>
-      <Display>always</Display>
-      <Required>false</Required>
-      <Mask>false</Mask>
-    </Env>
-    <Env>
-      <Name>Log level</Name>
-      <Key>LOG_LEVEL</Key>
-      <Value>info</Value>
-      <Mode></Mode>
-      <Description>Backend log level: debug, info, warning, error.</Description>
-      <Type>Variable</Type>
-      <Display>advanced</Display>
-      <Required>false</Required>
-      <Mask>false</Mask>
-    </Env>
-  </Config>
+  <Config Name="Appdata" Target="/app/data" Default="/mnt/user/appdata/voicebox" Mode="rw" Description="Voicebox data: SQLite DB, voice profiles, generated audio, cache. Subdirectories (generations, profiles, cache) are created automatically." Type="Path" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="HuggingFace cache" Target="/home/voicebox/.cache/huggingface" Default="/mnt/user/appdata/voicebox/hf-cache" Mode="rw" Description="Downloaded model weights (TTS engines, Whisper). Several GB per model; keep this on storage you are willing to fill." Type="Path" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="API / Web UI" Target="17493" Default="17493" Mode="tcp" Description="Voicebox HTTP port: web UI plus OpenAI-compatible API (/v1/audio/speech, /v1/audio/transcriptions). No authentication, LAN only." Type="Port" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Intel GPU (DRI)" Target="/dev/dri" Default="/dev/dri" Mode="" Description="Intel iGPU or Arc card render nodes. Required for XPU acceleration; without it Voicebox runs on CPU." Type="Device" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Force XPU device" Target="VOICEBOX_DEVICE" Default="xpu" Mode="" Description="Device Voicebox uses: xpu (Intel Arc), auto, or cpu. Leave as xpu to force the Arc GPU." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Allowed hosts" Target="VOICEBOX_ALLOWED_HOSTS" Default="" Mode="" Description="Only needed if you reach the UI through a reverse proxy or hostname instead of a LAN IP. Comma-separated list of allowed Host values, e.g. voicebox.lan,voicebox.example.com. Leave empty for plain IP access." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Log level" Target="LOG_LEVEL" Default="info" Mode="" Description="Backend log level: debug, info, warning, error." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <PostArgs></PostArgs>
   <CPU>0</CPU>
   <Memory></Memory>
