@@ -1,0 +1,19 @@
+# Reference compose for non-Unraid hosts (or building locally).
+# The Unraid template in templates/voicebox.xml mirrors these settings.
+services:
+  voicebox:
+    image: ghcr.io/ly2xing/voicebox-intel:latest
+    # Or build locally from this repo:
+    # build: .
+    container_name: voicebox
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    ports:
+      - "17493:17493"
+    volumes:
+      - ./data:/app/data
+      - ./hf-cache:/home/voicebox/.cache/huggingface
+    environment:
+      - VOICEBOX_DEVICE=xpu
+      - LOG_LEVEL=info

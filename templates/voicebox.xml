@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding='utf-8'?>
+<Container version="11">
+  <Name>voicebox</Name>
+  <Repository>ghcr.io/ly2xing/voicebox-intel:latest</Repository>
+  <Registry>https://github.com/ly2xing/voicebox-intel/pkgs/container/voicebox-intel</Registry>
+  <Network>bridge</Network>
+  <MyIP></MyIP>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/ly2xing/voicebox-intel/issues</Support>
+  <Project>https://voicebox.sh</Project>
+  <Icon>https://raw.githubusercontent.com/ly2xing/voicebox-intel/HEAD/icon.png</Icon>
+  <ExtraParams></ExtraParams>
+  <Category>MediaServer:HomeAutomation:Tools:</Category>
+  <WebUI>http://[IP]:[PORT:17493]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/ly2xing/voicebox-intel/HEAD/templates/voicebox.xml</TemplateURL>
+  <AfterArrayRebuild></AfterArrayRebuild>
+  <Config>
+    <Dir>
+      <Name>Appdata</Name>
+      <Target>/app/data</Target>
+      <Default>/mnt/user/appdata/voicebox</Default>
+      <Mode>rw</Mode>
+      <Description>Voicebox data: SQLite DB, voice profiles, generated audio, cache. Subdirectories (generations, profiles, cache) are created automatically.</Description>
+      <Type>Path</Type>
+      <Display>always</Display>
+      <Required>true</Required>
+      <Mask>false</Mask>
+    </Dir>
+    <Dir>
+      <Name>HuggingFace cache</Name>
+      <Target>/home/voicebox/.cache/huggingface</Target>
+      <Default>/mnt/user/appdata/voicebox/hf-cache</Default>
+      <Mode>rw</Mode>
+      <Description>Downloaded model weights (TTS engines, Whisper). Several GB per model; keep this on array or SSD storage you are willing to fill.</Description>
+      <Type>Path</Type>
+      <Display>always</Display>
+      <Required>true</Required>
+      <Mask>false</Mask>
+    </Dir>
+    <Port>
+      <Name>API / Web UI</Name>
+      <Target>17493</Target>
+      <Default>17493</Default>
+      <Mode>tcp</Mode>
+      <Description>Voicebox HTTP port: web UI plus OpenAI-compatible API (/v1/audio/speech, /v1/audio/transcriptions). No authentication, LAN only.</Description>
+      <Type>Port</Type>
+      <Display>always</Display>
+      <Required>true</Required>
+      <Mask>false</Mask>
+    </Port>
+    <Device>
+      <Name>Intel GPU (DRI)</Name>
+      <Target>/dev/dri</Target>
+      <Default>/dev/dri</Default>
+      <Mode></Mode>
+      <Description>Intel iGPU or Arc card render nodes. Required for XPU acceleration; without it Voicebox runs on CPU.</Description>
+      <Type>Device</Type>
+      <Display>always</Display>
+      <Required>true</Required>
+      <Mask>false</Mask>
+    </Device>
+    <Env>
+      <Name>Force XPU device</Name>
+      <Key>VOICEBOX_DEVICE</Key>
+      <Value>xpu</Value>
+      <Mode></Mode>
+      <Description>Device Voicebox uses: xpu (Intel Arc), auto, or cpu. Leave as xpu to force the Arc GPU.</Description>
+      <Type>Variable</Type>
+      <Display>always</Display>
+      <Required>true</Required>
+      <Mask>false</Mask>
+    </Env>
+    <Env>
+      <Name>Allowed hosts</Name>
+      <Key>VOICEBOX_ALLOWED_HOSTS</Key>
+      <Value></Value>
+      <Mode></Mode>
+      <Description>Only needed if you reach the UI through a reverse proxy or hostname instead of a LAN IP. Comma-separated list of allowed Host values, e.g. voicebox.lan,voicebox.example.com. Leave empty for plain IP access.</Description>
+      <Type>Variable</Type>
+      <Display>always</Display>
+      <Required>false</Required>
+      <Mask>false</Mask>
+    </Env>
+    <Env>
+      <Name>Log level</Name>
+      <Key>LOG_LEVEL</Key>
+      <Value>info</Value>
+      <Mode></Mode>
+      <Description>Backend log level: debug, info, warning, error.</Description>
+      <Type>Variable</Type>
+      <Display>advanced</Display>
+      <Required>false</Required>
+      <Mask>false</Mask>
+    </Env>
+  </Config>
+  <PostArgs></PostArgs>
+  <CPU>0</CPU>
+  <Memory></Memory>
+  <DiskQuota></DiskQuota>
+  <Requires>
+This image is built for Intel iGPU / Arc GPUs (PyTorch XPU).
+
+GPU passthrough: the /dev/dri device mapping above is required. The container entrypoint joins the render/video groups automatically.
+
+Battlemage cards (Arc Pro B50/B60/B70, B580): the host BIOS must have Above 4G Decoding and Resizable BAR enabled, or the GPU silently disappears from compute enumeration. Alchemist (A380 to A770) needs no special BIOS settings.
+
+The API has no authentication. Keep it on the LAN or behind an authenticating reverse proxy. If you proxy it by hostname, set VOICEBOX_ALLOWED_HOSTS.
+
+If the ghcr.io package is private (repo is private), either set the package visibility to public on ghcr.io or run docker login ghcr.io on the Unraid host before first pull.
+  </Requires>
+</Container>
