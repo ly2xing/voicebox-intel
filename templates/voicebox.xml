@@ -10,6 +10,10 @@
   <Support>https://github.com/ly2xing/voicebox-intel/issues</Support>
   <Project>https://voicebox.sh</Project>
   <Icon>https://raw.githubusercontent.com/ly2xing/voicebox-intel/HEAD/icon.png</Icon>
+  <Docs>https://github.com/ly2xing/voicebox-intel</Docs>
+  <Source>https://github.com/jamiepine/voicebox</Source>
+  <Blurb>Local voice studio (TTS, voice cloning, Whisper STT) on Intel Arc GPUs</Blurb>
+  <Overview>Voicebox is the open-source local-first voice studio: 9 TTS engines, voice cloning from a few seconds of audio, and Whisper speech-to-text, behind an OpenAI-compatible API. This image builds upstream Voicebox from source with a PyTorch XPU backend so it runs on Intel Arc and Intel iGPUs (upstream ships CPU/CUDA/ROCm only). Web UI on port 17493 for voice profiles and model management; point Home Assistant Assist at /v1/audio/speech and /v1/audio/transcriptions.</Overview>
   <ExtraParams></ExtraParams>
   <Category>MediaServer:HomeAutomation:Tools:</Category>
   <WebUI>http://[IP]:[PORT:17493]/</WebUI>
