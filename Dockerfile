@@ -97,15 +97,16 @@ RUN groupadd -r voicebox && \
     useradd -r -g voicebox -m -s /bin/bash voicebox
 
 # Intel GPU userspace runtime: OpenCL ICD (NEO) + Level Zero driver.
-# Same repo/channel PyTorch's own XPU container CI uses
-# (repositories.intel.com/gpu/ubuntu noble unified). The kernel-mode
-# driver stays on the host; the container only needs userspace + /dev/dri.
+# The kobuk-team PPA (the source PyTorch's own XPU CI uses for client
+# drivers) ships a NEO + gmmlib + IGC set current with modern xe kernel
+# drivers. Intel's noble "unified" apt repo caps at NEO 25.18, which
+# enumerates Battlemage fine but aborts on the first kernel dispatch
+# ("Abort was called at 655 ... command_encoder_xehp_and_later.inl")
+# against recent (>=6.13) xe KMDs. The kernel-mode driver stays on the
+# host; the container only needs userspace + /dev/dri.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    wget gnupg ca-certificates \
-    && wget -qO - https://repositories.intel.com/gpu/intel-graphics.key \
-       | gpg --yes --dearmor --output /usr/share/keyrings/intel-graphics.gpg \
-    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/intel-graphics.gpg] https://repositories.intel.com/gpu/ubuntu noble unified" \
-       > /etc/apt/sources.list.d/intel-gpu.list \
+    software-properties-common ca-certificates \
+    && add-apt-repository -y ppa:kobuk-team/intel-graphics \
     && apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv \
     ffmpeg sox curl gosu gcc g++ \

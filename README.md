@@ -9,7 +9,10 @@ only. On Intel Arc, upstream's own [GPU Acceleration docs](https://docs.voicebox
 say it must be run from source with an XPU build of PyTorch. This repo automates exactly
 that: a GitHub Actions workflow builds upstream Voicebox (pinned tag) with
 `torch`/`torchaudio` from the [XPU wheel index](https://download.pytorch.org/whl/xpu)
-plus Intel's compute-runtime userspace, and publishes the image to `ghcr.io`.
+plus Intel's compute-runtime userspace (NEO + Level Zero, from the
+`ppa:kobuk-team/intel-graphics` PPA — the same source PyTorch's XPU CI uses; it stays
+current with recent kernel `xe` drivers, unlike Intel's noble apt repo), and publishes the
+image to `ghcr.io`.
 
 ## What you get
 
