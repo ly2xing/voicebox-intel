@@ -32,6 +32,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Free runner disk space
+        # The XPU venv is ~15 GB; the runner's preinstalled toolchains are
+        # dead weight and would otherwise blow the disk at the final COPY.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+                      /usr/local/share/powershell /usr/share/swift
+          sudo docker image prune -af || true
+          df -h /
+
       - name: Resolve Voicebox ref
         id: ref
         run: |
