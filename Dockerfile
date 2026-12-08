@@ -10,10 +10,15 @@
 # mirrors its 3-stage structure and swaps in:
 #   - PyTorch from https://download.pytorch.org/whl/xpu
 #   - Intel GPU userspace runtime (compute-runtime / Level Zero)
-#     from Intel's noble "unified" apt repo (same repo PyTorch's
-#     own XPU CI uses)
+#     from the kobuk-team PPA (same source PyTorch's XPU CI uses)
 #
-# Build:
+# Layer layout is deliberately cache-friendly: the multi-GB layers
+# (torch-XPU, engine deps) are keyed to the *content* of the
+# requirements files, so a Voicebox release that doesn't change
+# dependencies only re-pushes the small app layers — and Docker
+# only pulls layers whose digest actually changed.
+#
+# Build (local):
 #   docker build -t voicebox-intel .
 #   docker build -t voicebox-intel --build-arg VOICEBOX_REF=v0.7.2 .
 # Run (host usage):
@@ -25,8 +30,8 @@
 # Upstream Voicebox git ref to build. Bump this to update.
 ARG VOICEBOX_REF=v0.7.2
 
-# === Stage 1: Build frontend (identical to upstream Dockerfile) ===
-FROM oven/bun:1 AS frontend
+# === Stage 0: single source clone shared by all build stages ===
+FROM ubuntu:24.04 AS source
 
 ARG VOICEBOX_REF
 
@@ -35,9 +40,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --depth 1 --branch "${VOICEBOX_REF}" \
-    https://github.com/jamiepine/voicebox.git /build
+    https://github.com/jamiepine/voicebox.git /src
 
+
+# === Stage 1: Build frontend (same recipe as upstream Dockerfile) ===
+FROM oven/bun:1 AS frontend
+
+# Copy only what `bun install` + the vite build need. These COPY layers
+# are content-keyed, so the install layer is reused across releases
+# whose lockfile/package.json are unchanged.
 WORKDIR /build
+COPY --from=source /src/package.json /src/bun.lock /src/CHANGELOG.md /src/THIRD_PARTY_NOTICES.md ./
+COPY --from=source /src/legal ./legal
+COPY --from=source /src/app ./app
+COPY --from=source /src/web ./web
 
 # Same package.json surgery as upstream: drop the tauri workspace,
 # fix the trailing comma the deletion leaves behind.
@@ -51,10 +67,9 @@ RUN cd web && bunx --bun vite build
 
 # === Stage 2: Python environment (XPU) ===
 # Ubuntu 24.04 (noble): ships Python 3.12 (Voicebox's pinned version)
-# and is the supported base for Intel's GPU apt repo.
+# and is the supported base for Intel's GPU userspace PPA.
 FROM ubuntu:24.04 AS backend-builder
 
-ARG VOICEBOX_REF
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
@@ -62,14 +77,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-venv python3-dev git build-essential ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN git clone --depth 1 --branch "${VOICEBOX_REF}" \
-    https://github.com/jamiepine/voicebox.git /src
-
 RUN python3 -m venv /opt/venv
 
 # Install the XPU torch/torchaudio pair first, straight from the XPU
 # index (no PyPI fallback here: the index carries both wheels and the
 # resolver lands on the newest mutually-pinned pair, e.g. 2.11.0+xpu).
+# This is the biggest layer in the image; it only rebuilds when the
+# instruction or its parents change (i.e. never on a plain release bump).
 RUN /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
     /opt/venv/bin/pip install --no-cache-dir \
         "torch>=2.10.0" "torchaudio>=2.10.0" \
@@ -80,8 +94,16 @@ RUN /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
 # ROCm variant.
 RUN printf '[global]\nindex-url = https://download.pytorch.org/whl/xpu\nextra-index-url = https://pypi.org/simple\n' > /etc/pip.conf
 
-RUN /opt/venv/bin/pip install --no-cache-dir -r /src/backend/requirements.txt && \
-    /opt/venv/bin/pip install --no-cache-dir --no-deps -r /src/backend/requirements-nodeps.txt && \
+# Requirements copied as their own content-keyed layer: the engine-deps
+# install below only re-runs when the requirements files actually change,
+# not on every Voicebox release.
+COPY --from=source \
+    /src/backend/requirements.txt \
+    /src/backend/requirements-nodeps.txt \
+    /deps/
+
+RUN /opt/venv/bin/pip install --no-cache-dir -r /deps/requirements.txt && \
+    /opt/venv/bin/pip install --no-cache-dir --no-deps -r /deps/requirements-nodeps.txt && \
     /opt/venv/bin/pip install --no-cache-dir git+https://github.com/QwenLM/Qwen3-TTS.git
 
 
@@ -119,18 +141,18 @@ WORKDIR /app
 COPY --from=backend-builder /opt/venv /opt/venv
 
 # Backend application code
-COPY --from=backend-builder /src/backend/ /app/backend/
+COPY --from=source /src/backend/ /app/backend/
 
 # GPL-3.0 text, source offer and third-party notices (from upstream tree)
-COPY --from=backend-builder /src/legal/ /app/legal/
-COPY --from=backend-builder /src/THIRD_PARTY_NOTICES.md /app/legal/THIRD_PARTY_NOTICES.md
+COPY --from=source /src/legal/ /app/legal/
+COPY --from=source /src/THIRD_PARTY_NOTICES.md /app/legal/THIRD_PARTY_NOTICES.md
 
 # Built frontend
 COPY --from=frontend /build/web/dist /app/frontend/
 
 # Entrypoint from upstream (joins /dev/dri groups, fixes ownership,
 # drops to the voicebox user via gosu — GPU-agnostic despite the name).
-COPY --from=backend-builder /src/scripts/rocm-entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --from=source /src/scripts/rocm-entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh && chmod 755 /usr/local/bin/entrypoint.sh
 
 # Data directories owned by the non-root user

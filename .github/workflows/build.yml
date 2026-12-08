@@ -78,6 +78,11 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:${{ steps.ref.outputs.version }}
+          # Registry layer cache: unchanged layers keep identical digests,
+          # so rebuilds are fast and hosts only pull layers that actually
+          # changed instead of the whole multi-GB image.
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max,ignore-error=true
           # Plain manifest list; keeps Unraid's pull path simple.
           provenance: false
           sbom: false
