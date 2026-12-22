@@ -80,13 +80,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/venv
 
 # Install the XPU torch/torchaudio pair first, straight from the XPU
-# index (no PyPI fallback here: the index carries both wheels and the
-# resolver lands on the newest mutually-pinned pair, e.g. 2.11.0+xpu).
+# index (no PyPI fallback here: the index carries both wheels).
+#
+# torch is capped below 2.16: torch 2.16 (2026-12-17) removed the public
+# TorchScript APIs — torch.jit.script/trace/save/load/freeze
+# (pytorch/pytorch#203621) — and the Kokoro TTS path calls
+# torch.jit.script at import time through
+# misaki[en] -> spacy -> spacy-curated-transformers ->
+# curated_transformers/models/output.py. With torch 2.16 every
+# /v1/audio/speech request 500s with
+#   "module 'torch.jit' has no attribute 'script'"
+# 2.15.0+xpu is the last version that still ships TorchScript
+# (deprecated there — FutureWarning only) and is the known-good pin.
+# Lift the cap once the dependency chain stops using TorchScript.
+#
 # This is the biggest layer in the image; it only rebuilds when the
 # instruction or its parents change (i.e. never on a plain release bump).
 RUN /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
     /opt/venv/bin/pip install --no-cache-dir \
-        "torch>=2.10.0" "torchaudio>=2.10.0" \
+        "torch>=2.10.0,<2.16.0" "torchaudio>=2.10.0" \
         --index-url https://download.pytorch.org/whl/xpu
 
 # Make the XPU index primary for everything after, so nothing can

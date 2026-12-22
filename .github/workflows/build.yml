@@ -5,7 +5,7 @@ on:
     inputs:
       voicebox_ref:
         description: Upstream Voicebox git ref to build (tag or branch)
-        default: v0.7.2
+        default: v0.7.3
         required: true
   push:
     branches: [main]
@@ -19,7 +19,7 @@ on:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}
-  DEFAULT_REF: v0.7.2
+  DEFAULT_REF: v0.7.3
 
 jobs:
   build:
